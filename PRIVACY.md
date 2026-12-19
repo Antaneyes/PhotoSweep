@@ -22,7 +22,11 @@ Android 11 o posterior añade además el diálogo de papelera del sistema.
 - Las cookies de Google permanecen en el almacenamiento privado de la
   aplicación en el dispositivo.
 - El índice local contiene identificadores técnicos, URLs de miniaturas,
-  dimensiones, fechas, duración y el estado de revisión de cada elemento.
+  dimensiones, fechas, duración y el estado de revisión de cada elemento. En la
+  galería del dispositivo incluye también el nombre y el tamaño del archivo.
+- **Exportar copia** guarda ese índice y las decisiones, sin cifrar, en el
+  archivo que elija el usuario. No incluye las fotos, los vídeos ni la sesión
+  de Google. Conviene no compartirlo.
 - Las miniaturas precargadas se mantienen temporalmente en memoria.
 - Android Backup y la transferencia de datos entre dispositivos están
   desactivados para los datos de la aplicación.

@@ -21,8 +21,9 @@ Requiere Android 8.0 o posterior.
 - Indexación local mediante MediaStore, sin cuenta ni conexión a Internet.
 - El navegador permanece oculto después de autenticar la cuenta.
 - Indexación paginada de toda la fototeca de Google Photos.
-- Mazo de hasta 10.000 elementos pendientes, seleccionado aleatoriamente en
-  cada inicio de la aplicación.
+- Mazo de hasta 10.000 elementos pendientes, en orden aleatorio, por fecha o,
+  en la galería del dispositivo, por tamaño.
+- Filtro del mazo y de las galerías: todo, fotos o vídeos.
 - Precarga de las primeras tarjetas al abrir la app y de las siguientes
   mientras se revisa el mazo.
 - Swipe a la derecha para conservar y a la izquierda para añadir a la cesta.
@@ -35,7 +36,9 @@ Requiere Android 8.0 o posterior.
 - Cesta persistente con confirmación doble antes de modificar Google Photos.
 - Papelera nativa de Android 11 o posterior y aviso de borrado definitivo en
   Android 8–10.
-- Galerías de Cesta y Conservadas accesibles desde la pantalla principal.
+- Galerías de Cesta y Conservadas accesibles desde la pantalla principal, con
+  selección múltiple.
+- Exportación e importación del índice y las decisiones en un archivo `.db`.
 - Visor a pantalla completa con navegación horizontal entre fotos y vídeos.
 - Miniaturas autenticadas con recuperaciones concurrentes limitadas, caché de
   memoria/disco y reintentos.
@@ -210,11 +213,11 @@ sesión de Google, pero no modifica las fotos almacenadas en Google Photos.
 ## Primer uso
 
 1. Abre PhotoSweep.
-2. Pulsa **Abrir inicio de sesión**.
+2. Pulsa **Iniciar sesión en Google Fotos**.
 3. Autentica la cuenta y abre Google Photos.
 4. De vuelta en PhotoSweep, pulsa **Indexar toda la fototeca**.
 5. Espera a que termine la paginación.
-6. Pulsa **Empezar a deslizar**.
+6. Pulsa **¡A limpiar!**.
 7. Revisa la cesta antes de confirmar cualquier movimiento a la papelera.
 
 Durante el inicio de sesión, Google puede notificar un acceso desde Linux debido

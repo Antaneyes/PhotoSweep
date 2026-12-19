@@ -11,7 +11,7 @@ body:
     id: version
     attributes:
       label: Versión o commit
-      placeholder: "0.3.0 o SHA del commit"
+      placeholder: "0.4.0 o SHA del commit"
     validations:
       required: true
   - type: input
