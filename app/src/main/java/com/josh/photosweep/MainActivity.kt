@@ -1,25 +1,24 @@
 package com.josh.photosweep
 
-import android.app.Application
 import android.Manifest
 import android.app.Activity
+import android.app.Application
 import android.app.RecoverableSecurityException
-import android.content.IntentSender
 import android.os.Build
-import android.provider.MediaStore
-import androidx.activity.result.IntentSenderRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Bundle
+import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.josh.photosweep.ui.PhotoSweepApp
-import com.josh.photosweep.ui.PhotoSweepTheme
 import com.josh.photosweep.data.MediaItem
 import com.josh.photosweep.data.MediaSource
+import com.josh.photosweep.ui.PhotoSweepApp
+import com.josh.photosweep.ui.PhotoSweepTheme
 
 class MainActivity : ComponentActivity() {
     private val bridge get() = (application as PhotoSweepApplication).bridge
@@ -68,6 +67,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val exportBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        if (uri != null) viewModel.exportBackup(uri)
+    }
+
+    private val importBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) viewModel.importBackup(uri)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -77,15 +88,22 @@ class MainActivity : ComponentActivity() {
                     viewModel = viewModel,
                     bridge = bridge,
                     onSelectDevice = ::openDeviceGallery,
-                    onTrashDevice = ::trashDeviceItems
+                    onTrashDevice = ::trashDeviceItems,
+                    onExportBackup = { exportBackupLauncher.launch("photosweep-backup.db") },
+                    onImportBackup = { importBackupLauncher.launch(arrayOf("*/*")) }
                 )
             }
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        viewModel.setLocalAccessPartial(hasPartialDeviceAccess())
+    }
+
     private fun openDeviceGallery() {
         if (hasDeviceMediaAccess() && !hasPartialDeviceAccess()) {
-            viewModel.setLocalAccessPartial(hasPartialDeviceAccess())
+            viewModel.setLocalAccessPartial(false)
             viewModel.selectSource(MediaSource.DEVICE)
             viewModel.syncDevice()
         } else {
@@ -143,12 +161,21 @@ class MainActivity : ComponentActivity() {
         failedTrash.clear()
         viewModel.setLocalTrashing(true)
         if (Build.VERSION.SDK_INT >= 30) {
-            val request = MediaStore.createTrashRequest(
-                contentResolver,
-                items.mapNotNull { it.contentUri?.let(android.net.Uri::parse) },
-                true
-            )
-            trashLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+            val uris = items.mapNotNull { it.contentUri?.let(android.net.Uri::parse) }
+            if (uris.isEmpty()) {
+                pendingTrash = emptyList()
+                viewModel.setLocalTrashing(false)
+                viewModel.showMessage("No se encontraron archivos válidos para mover a la papelera")
+                return
+            }
+            runCatching {
+                val request = MediaStore.createTrashRequest(contentResolver, uris, true)
+                trashLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+            }.onFailure { error ->
+                pendingTrash = emptyList()
+                viewModel.setLocalTrashing(false)
+                viewModel.showMessage("No se pudo iniciar la papelera: ${error.message ?: "error"}")
+            }
         } else {
             deleteNextLegacy()
         }

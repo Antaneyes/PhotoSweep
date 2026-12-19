@@ -3,8 +3,13 @@ package com.josh.photosweep.gecko
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.Base64
 import android.util.Log
 import com.josh.photosweep.BuildConfig
+import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import org.json.JSONArray
 import org.json.JSONObject
 import org.mozilla.geckoview.GeckoResult
@@ -22,6 +27,13 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class BridgeStatus {
     STARTING, PAGE_LOADED, READY, ERROR
 }
+
+data class VideoRangeResponse(
+    val encodedData: String = "",
+    val totalLength: Long = -1L,
+    val eof: Boolean = false,
+    val error: String? = null
+)
 
 class GeckoBridge(context: Context) {
     private val appContext = context.applicationContext
@@ -41,6 +53,8 @@ class GeckoBridge(context: Context) {
 
     private var port: WebExtension.Port? = null
     private var attachedView: GeckoView? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val pendingRanges = ConcurrentHashMap<String, CompletableFuture<VideoRangeResponse>>()
 
     init {
         session.settings.userAgentMode = GeckoSessionSettings.USER_AGENT_MODE_DESKTOP
@@ -75,11 +89,49 @@ class GeckoBridge(context: Context) {
 
     fun stopScan() = send(JSONObject().put("type", "stopScan"))
 
-    fun preview(mediaKey: String) = send(
+    fun preview(mediaKey: String, thumbnailUrl: String = "") = send(
         JSONObject()
             .put("type", "preview")
             .put("mediaKey", mediaKey)
+            .put("thumbnailUrl", thumbnailUrl)
     )
+
+    fun fetchVideoRangeBlocking(
+        mediaKey: String,
+        baseUrl: String,
+        start: Long,
+        length: Int
+    ): VideoRangeResponse {
+        val activePort = port
+            ?: return VideoRangeResponse(error = "El puente de Google Photos no está conectado")
+        val requestId = UUID.randomUUID().toString()
+        val future = CompletableFuture<VideoRangeResponse>()
+        pendingRanges[requestId] = future
+        val payload = JSONObject()
+            .put("type", "videoRange")
+            .put("requestId", requestId)
+            .put("mediaKey", mediaKey)
+            .put("baseUrl", baseUrl)
+            .put("start", start)
+            .put("length", length)
+        mainHandler.post {
+            val currentPort = port
+            if (currentPort == null) {
+                pendingRanges.remove(requestId)?.complete(
+                    VideoRangeResponse(error = "El puente de Google Photos no está conectado")
+                )
+            } else {
+                currentPort.postMessage(payload)
+            }
+        }
+        return try {
+            future.get(16, TimeUnit.SECONDS)
+        } catch (error: Exception) {
+            VideoRangeResponse(error = error.message ?: "Tiempo agotado al cargar el vídeo")
+        } finally {
+            pendingRanges.remove(requestId)
+        }
+    }
 
     fun thumbnail(mediaKey: String, url: String) = send(
         JSONObject()
@@ -153,7 +205,23 @@ class GeckoBridge(context: Context) {
                                         source: WebExtension.Port
                                     ) {
                                         val json = message as? JSONObject ?: return
-                                        when (json.optString("type")) {
+                                        val type = json.optString("type")
+                                        if (type == "videoRangeResult") {
+                                            val requestId = json.optString("requestId")
+                                            val error = json.optString("error").takeIf(String::isNotBlank)
+                                            val response = if (error != null) {
+                                                VideoRangeResponse(error = error)
+                                            } else {
+                                                VideoRangeResponse(
+                                                    encodedData = json.optString("data"),
+                                                    totalLength = json.optLong("totalLength", -1L),
+                                                    eof = json.optBoolean("eof", false)
+                                                )
+                                            }
+                                            pendingRanges.remove(requestId)?.complete(response)
+                                            return
+                                        }
+                                        when (type) {
                                             "ready" -> _status.value = BridgeStatus.READY
                                             "pageLoaded" -> _status.value = BridgeStatus.PAGE_LOADED
                                             "bridgeError" -> Log.w(TAG, json.toString())
@@ -164,6 +232,10 @@ class GeckoBridge(context: Context) {
 
                                     override fun onDisconnect(source: WebExtension.Port) {
                                         if (port === source) port = null
+                                        pendingRanges.values.forEach {
+                                            it.complete(VideoRangeResponse(error = "Puente desconectado"))
+                                        }
+                                        pendingRanges.clear()
                                         if (_status.value == BridgeStatus.READY) {
                                             _status.value = BridgeStatus.PAGE_LOADED
                                         }

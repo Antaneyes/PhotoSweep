@@ -37,7 +37,8 @@ Requiere Android 8.0 o posterior.
   Android 8–10.
 - Galerías de Cesta y Conservadas accesibles desde la pantalla principal.
 - Visor a pantalla completa con navegación horizontal entre fotos y vídeos.
-- Miniaturas autenticadas con cola, caché y reintentos.
+- Miniaturas autenticadas con recuperaciones concurrentes limitadas, caché de
+  memoria/disco y reintentos.
 - Navegación mediante el gesto Atrás de Android sin abandonar prematuramente
   la aplicación.
 - Splash y pantalla de preparación nativos con el diseño oscuro de PhotoSweep.
