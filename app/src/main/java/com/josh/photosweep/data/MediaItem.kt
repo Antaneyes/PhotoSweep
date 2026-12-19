@@ -21,6 +21,27 @@ enum class ReviewStatus(val value: Int) {
     }
 }
 
+enum class MediaFilter(val value: Int, val label: String) {
+    ALL(0, "Todo"),
+    PHOTOS(1, "Fotos"),
+    VIDEOS(2, "Vídeos");
+
+    companion object {
+        fun from(value: Int) = entries.firstOrNull { it.value == value } ?: ALL
+    }
+}
+
+enum class DeckOrder(val value: Int, val label: String) {
+    RANDOM(0, "Aleatorio"),
+    NEWEST(1, "Más recientes"),
+    OLDEST(2, "Más antiguos"),
+    LARGEST(3, "Más grandes");
+
+    companion object {
+        fun from(value: Int) = entries.firstOrNull { it.value == value } ?: RANDOM
+    }
+}
+
 data class MediaItem(
     val mediaKey: String,
     val dedupKey: String,
@@ -35,13 +56,26 @@ data class MediaItem(
     val source: MediaSource = MediaSource.GOOGLE_PHOTOS,
     val contentUri: String? = null,
     val mimeType: String? = null,
-    val available: Boolean = true
+    val available: Boolean = true,
+    val sizeBytes: Long = 0L,
+    val displayName: String? = null
 ) {
     val isVideo: Boolean get() = durationMs > 0
     val imageModel: Any?
-        get() = if (source == MediaSource.DEVICE) contentUri else null
+        get() = if (source == MediaSource.DEVICE) {
+            contentUri
+        } else {
+            // The Gecko bridge supplies authenticated bytes when available, but
+            // Coil can still load the persisted Google Photos thumbnail URL while
+            // the session is starting or temporarily disconnected.
+            thumbnailUrl.takeIf(String::isNotBlank)?.let { displayThumbnail }
+        }
     val playableUri: String?
-        get() = if (source == MediaSource.DEVICE) contentUri else streamUrl
+        get() = if (source == MediaSource.DEVICE) {
+            contentUri
+        } else {
+            streamUrl?.takeIf { it.startsWith("photosweep-video://") }
+        }
     val displayThumbnail: String
         get() = if (thumbnailUrl.contains("=")) thumbnailUrl
         else "$thumbnailUrl=w1200-h1600-no?authuser=0"

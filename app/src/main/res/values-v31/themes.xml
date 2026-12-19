@@ -1,13 +1,13 @@
 <resources>
     <style name="Theme.PhotoSweep" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:windowBackground">#07110E</item>
-        <item name="android:windowSplashScreenBackground">#07110E</item>
+        <item name="android:windowBackground">#0E0B1A</item>
+        <item name="android:windowSplashScreenBackground">#0E0B1A</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_transparent</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">#07110E</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#0E0B1A</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:statusBarColor">#07110E</item>
-        <item name="android:navigationBarColor">#07110E</item>
+        <item name="android:statusBarColor">#0E0B1A</item>
+        <item name="android:navigationBarColor">#0E0B1A</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
 </resources>
