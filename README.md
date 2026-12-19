@@ -116,7 +116,7 @@ Por ello:
 ## Requisitos
 
 - JDK 21.
-- Android SDK 36 o superior.
+- Android SDK 37 o superior.
 - Android 8.0 (API 26) o posterior.
 - Conexión a Internet.
 - Una cuenta de Google con Google Photos.
